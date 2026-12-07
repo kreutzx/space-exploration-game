@@ -72,6 +72,10 @@ export function stageShot(name, world) {
       tryScan(world);
       st.ship.x = stage.x - stage.radius - 96; st.ship.y = stage.y + 44;
       st.ship.vx = 22; st.ship.vy = -9; st.ship.angle = 0.35; st.ship.thrusting = true;
+      // Burn for a quarter second so the exhaust-particle trail is in the frame.
+      for (let i = 0; i < 30; i += 1) stepWorld(world, 1 / 120, { thrust: true, turn: 0, brake: false, waypoint: null });
+      st.ship.x = stage.x - stage.radius - 96; st.ship.y = stage.y + 44;
+      st.ship.vx = 22; st.ship.vy = -9; st.ship.angle = 0.35; st.ship.thrusting = true;
       st.waypoint = { x: stage.x, y: stage.y };
       st.time += 41; // Let Comet Vesper be mid-crossing in this frame.
       st.message = `In scanner range of ${stage.name} (${stage.def.label}). The sweep is painting its ${stage.def.sample}.`;

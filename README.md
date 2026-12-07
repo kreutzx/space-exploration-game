@@ -26,6 +26,9 @@ crossing, drifting asteroid fields, layered nebulae, and one home port, **Port S
   then **F** to lift off
 - **Upgrade at Port Serein (1 / 2 / 3)** — spend data cores on bigger fuel tanks, a deeper
   scanner, a thriftier ion engine
+- **Navigate** — a live **sector-chart minimap** (bottom-left) tracks every world, anomaly
+  and your camera frame; a generated **synth soundtrack of bleeps** (WebAudio, no audio
+  files) scores scans, samples, impacts and victories — **M** mutes it
 
 ## Resources & decisions
 

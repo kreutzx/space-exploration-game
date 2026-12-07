@@ -53,7 +53,7 @@ export function createWorld(seed = 7) {
     s: range(random, 0.6, 2.4), tw: range(random, 0, 6.28), color: pick(random, starColors),
   });
   const state = {
-    seed, time: 0, screen: 'title', mode: 'space', surface: null, waypoint: null,
+    seed, time: 0, screen: 'title', mode: 'space', surface: null, waypoint: null, particles: [],
     ship: { x: 260, y: 260, vx: 0, vy: 0, angle: -0.6, thrusting: false },
     fuel: SHIP.startFuel, fuelMax: SHIP.startFuel, hull: SHIP.startHull,
     cores: 0, discoveries: 0, scans: 0, landings: 0, anomaliesFound: 0,
@@ -292,6 +292,20 @@ export function stepWorld(world, dt, input) {
         ship.thrusting = true;
       }
     }
+  }
+  // Engine exhaust: a short-lived particle trail while the drive burns.
+  if (ship.thrusting) {
+    st.particles.push({
+      x: ship.x - Math.cos(ship.angle) * 16, y: ship.y - Math.sin(ship.angle) * 16,
+      vx: -ship.vx * 0.25 + range(world.random, -9, 9), vy: -ship.vy * 0.25 + range(world.random, -9, 9),
+      life: 0.55,
+    });
+    if (st.particles.length > 90) st.particles.splice(0, st.particles.length - 90);
+  }
+  for (let i = st.particles.length - 1; i >= 0; i -= 1) {
+    const pt = st.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+    if (pt.life <= 0) st.particles.splice(i, 1);
   }
   const speed = Math.hypot(ship.vx, ship.vy);
   if (speed > SHIP.maxSpeed) { ship.vx = ship.vx / speed * SHIP.maxSpeed; ship.vy = ship.vy / speed * SHIP.maxSpeed; }

@@ -288,6 +288,24 @@ function drawSpace(ctx, world, screen) {
     ctx.strokeStyle = '#38bdf8';
     ctx.beginPath(); ctx.moveTo(wx - 7, wy - 7); ctx.lineTo(wx + 7, wy + 7); ctx.moveTo(wx + 7, wy - 7); ctx.lineTo(wx - 7, wy + 7); ctx.stroke();
   }
+  // Shooting stars: brief deterministic streaks on a slow cycle, pure theatre.
+  for (let k = 0; k < 2; k += 1) {
+    const cycle = (t + k * 37) % 23;
+    if (cycle < 0.9) {
+      const hx = MAP.x + ((k * 431 + 140 - cam.x * 0.6) % (MAP.w - 160)) + 60;
+      const hy = MAP.y + ((k * 197 + 70 - cam.y * 0.6) % 260) + 20;
+      const prog = cycle / 0.9;
+      ctx.strokeStyle = `rgba(220,240,255,${0.7 * (1 - prog)})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hx + prog * 130, hy + prog * 44);
+      ctx.lineTo(hx + prog * 130 - 34, hy + prog * 44 - 12); ctx.stroke();
+    }
+  }
+  // Engine exhaust particles behind the ship.
+  for (const pt of st.particles) {
+    const px = MAP.x + pt.x - cam.x, py = MAP.y + pt.y - cam.y;
+    ctx.fillStyle = pt.life > 0.3 ? 'rgba(255,179,71,0.8)' : 'rgba(95,242,224,0.55)';
+    ctx.beginPath(); ctx.arc(px, py, 1.4 + pt.life * 2.6, 0, 6.283); ctx.fill();
+  }
   // The Wayfinder herself: white-and-teal survey dart, thrust flame, drift trail.
   ctx.strokeStyle = 'rgba(95,242,224,0.35)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(sx - ship.vx * 0.35, sy - ship.vy * 0.35); ctx.lineTo(sx, sy); ctx.stroke();
@@ -304,7 +322,37 @@ function drawSpace(ctx, world, screen) {
   ctx.restore();
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
   ctx.fillText('▲ WAYFINDER (you)', sx, sy - 24);
+  drawMinimap(ctx, world, cam);
   ctx.restore();
+}
+
+function drawMinimap(ctx, world, cam) {
+  // The whole sector at a glance, bottom-left of the map: worlds as coloured dots
+  // (bright once surveyed), anomalies as pink diamonds, the ship as a white pip,
+  // and a rectangle showing exactly what the main camera is looking at.
+  const st = world.state;
+  const mw = 188, mh = 122, mx = MAP.x + 14, my = MAP.y + MAP.h - mh - 14;
+  const kx = mw / WORLD.width, ky = mh / WORLD.height;
+  ctx.fillStyle = 'rgba(4,10,24,0.82)'; roundRect(ctx, mx, my, mw, mh, 8); ctx.fill();
+  ctx.strokeStyle = '#2c4a7d'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#9fb4d8'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('SECTOR CHART', mx + 8, my + 13);
+  ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.arc(mx + SUN.x * kx, my + SUN.y * ky, 3, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#5ff2e0'; ctx.fillRect(mx + st.base.x * kx - 2.5, my + st.base.y * ky - 2.5, 5, 5);
+  for (const a of world.anomalies) {
+    const ax = mx + a.x * kx, ay = my + a.y * ky;
+    ctx.fillStyle = a.scanned ? '#ffd23d' : '#ff5ad2';
+    ctx.beginPath(); ctx.moveTo(ax, ay - 3.4); ctx.lineTo(ax + 3.4, ay); ctx.lineTo(ax, ay + 3.4); ctx.lineTo(ax - 3.4, ay); ctx.closePath(); ctx.fill();
+  }
+  for (const p of world.planets) {
+    ctx.fillStyle = p.landed ? '#ffffff' : p.scanned ? p.def.ring : p.def.color + '99';
+    ctx.beginPath(); ctx.arc(mx + p.x * kx, my + p.y * ky, p.landed ? 3 : 2.3, 0, 6.283); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.strokeRect(mx + cam.x * kx, my + cam.y * ky, MAP.w * kx, MAP.h * ky);
+  const hx = mx + st.ship.x * kx, hy = my + st.ship.y * ky;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(hx, hy - 4.6); ctx.lineTo(hx + 3.4, hy + 3); ctx.lineTo(hx - 3.4, hy + 3); ctx.closePath(); ctx.fill();
 }
 
 function drawSurface(ctx, world) {

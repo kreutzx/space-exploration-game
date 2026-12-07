@@ -22,9 +22,11 @@ input.onLand = () => { tryLand(world); };
 input.onUpgrade = (slot) => { tryUpgrade(world, slot); };
 input.onAnyKey = () => { if (screen === SCREEN_TITLE && !params.get('shot')) screen = SCREEN_PLAY; };
 input.onHudClick = (x, y) => {
-  // HUD buttons live in the right panel, stacked from y≈300 in render.js coordinates.
-  if (y > 290 && y < 330) tryScan(world);
-  else if (y >= 330 && y < 365) tryLand(world);
+  // HUD buttons live in the right panel below the star-chart strip (render.js drawHud):
+  // SCAN around y 334–359, LAND / LIFT OFF around y 366–391. In surface mode the LAND
+  // button lifts off, which tryLand already routes to tryLiftoff.
+  if (y > 328 && y < 362) tryScan(world);
+  else if (y >= 362 && y < 396) tryLand(world);
 };
 input.attach();
 
@@ -39,6 +41,8 @@ function frame(now) {
       input.clearWaypointIfClose(world.state.ship);
       accumulator -= STEP;
     }
+    // The renderer draws the autopilot route line from state, so mirror the live waypoint in.
+    world.state.waypoint = input.waypoint;
   }
   cam = cameraFor(world.state.ship);
   const active = world.state.won ? 'won' : world.state.lost ? 'lost' : screen;

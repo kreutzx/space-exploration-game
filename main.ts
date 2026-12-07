@@ -3,7 +3,7 @@
 // directory, then writes dossier.json with the vendored make.fun library so the judge reads
 // exactly what was handed in. Run locally with:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
@@ -24,7 +24,24 @@ function describeHandIn(dossierBytes: number): string {
   return `Starward Atlas handed in to ${outputDir} (dossier ${dossierBytes} bytes, game + screenshots copied verbatim)`;
 }
 
+function validateHandIn(): void {
+  // Fail loudly before copying anything if the hand-in would be incomplete: the game must
+  // have its entry page and at least one real screenshot of the current build beside it.
+  const gameIndex = join(repoRoot, 'game', 'index.html');
+  if (!existsSync(gameIndex)) throw new Error(`hand-in aborted: ${gameIndex} is missing`);
+  const shotsDir = join(repoRoot, 'screenshots');
+  const shots = existsSync(shotsDir) ? readdirSync(shotsDir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)) : [];
+  if (shots.length === 0) throw new Error('hand-in aborted: screenshots/ holds no image files');
+}
+
+function countFiles(dir: string): number {
+  // Recursive file count for the receipt, so a truncated copy is visible at a glance.
+  return readdirSync(dir, { withFileTypes: true })
+    .reduce((n, e) => n + (e.isDirectory() ? countFiles(join(dir, e.name)) : 1), 0);
+}
+
 function handIn() {
+  validateHandIn();
   mkdirSync(outputDir, { recursive: true });
   cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
   mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
@@ -33,7 +50,9 @@ function handIn() {
   }
   const dossier = buildDossier(outputDir, caps);
   writeFileSync(join(outputDir, 'dossier.json'), dossier);
-  console.log(describeHandIn(dossier.length));
+  const gameFiles = countFiles(join(outputDir, 'game'));
+  const shotFiles = countFiles(join(outputDir, 'screenshots'));
+  console.log(`${describeHandIn(dossier.length)} — ${gameFiles} game files, ${shotFiles} screenshots`);
 }
 
 handIn();
